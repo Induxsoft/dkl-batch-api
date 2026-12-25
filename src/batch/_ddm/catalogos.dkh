@@ -1,0 +1,24 @@
+#include "dkli.dkh"
+#!
+/* Adaptadores de _ddm/catalogos.ddm (batch). Requiere, incluido antes: functions.dkh (md5). */
+module "Adaptadores de batch.grupo, sin pantalla"
+{
+	// Hoy (jobsgroup_create / jobsgroup_update): la clave se guarda como toupper(md5(clave)); al cambiar, solo si llega
+	// newPwd = "true". Sin newPwd se conserva la guardada (hoy la pantalla vuelve a mandar el hash que leyó).
+	batch.grupo.ddm.clave_init::&ctx
+	{
+		ref doc = @@(ctx, "&doc")
+		ref inp = @@(ctx, "&eventdata/input")
+		op = @@(ctx, "$event/operation")
+		nueva = (op == "create")
+		if not(nueva) && not(isnull(inp)) { nueva = parse.bool(field.dstr(inp, "newPwd", "false")) }
+		if nueva
+		{
+			doc<"apikey">: toupper(md5(@@(doc, "$apikey")))
+			return 1
+		}
+		ref prev = @@(ctx, "&previous")
+		if not(isnull(prev)) { doc<"apikey">: @@(prev, "$apikey") }
+		return 1
+	}
+}

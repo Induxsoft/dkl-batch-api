@@ -1,0 +1,34 @@
+#include "ddm.dkh"
+#include "element.dkh"
+// batch, trabajos por lotes y su bitácora (grupo de consulta; pantalla de hoy: joblog, ventanas «trabajos de un programa»
+// y «bitácora de un trabajo» del administrador de tareas). Se carga solo: incluye batch.ddm.
+// Hoy joblog/model.dk no pide privilegio (lo abre el administrador de tareas, XA30): aquí XA30 (sin action el servicio no
+// la ejecuta). Anotado.
+model "batch: trabajos"
+{
+	#include "batch.ddm"
+
+	element "batch.trabajo" of "job" readonly title "Trabajo por lotes"
+	{
+		note "Trabajo por lotes (una ejecución de un programa de un grupo de tareas): programa, grupo, quién lo pidió (sys_user, su clave), inicio y fin, parámetros y resultado (JSON), estado (0 solicitado, 1 en proceso, 2 pausado, 3 terminado, 4 terminado con errores, 99 cancelado), avance (porcentaje o pasos) y su bitácora de avance. Es la lista de trabajos de un programa (filtro program) y el detalle de uno con sus registros. Solo consulta."
+		expose "jp_ref, program, start, end, timeout, jstatus, progress_type, percentage, steps, steps_completed, requested_status, requested_status_tm, params, result"
+		//: title "Grupo de tareas" note "Grupo del programa, por su nombre."
+		@"jp_ref" as "jp_ref" : "name"
+		{
+			key "name"
+		}
+		//: title "Estado" note "0 solicitado, 1 en proceso, 2 pausado, 3 terminado, 4 terminado con errores, 99 cancelado (cJobStatus)."
+		@"jstatus" as "jstatus" : "const"
+		//: title "Bitácora" note "Registros de avance del trabajo: nota, porcentaje y pasos nuevos y quién lo informó (sender)."
+		collection "bitacora" : "joblog" by @"job_ref"
+		{
+			expose "note, new_percentage, new_steps_completed, sender"
+		}
+		virtual "registros" int = "count(bitacora)"
+		order "-sys_pk"
+		operation "list" action "XA30"
+		operation "read" action "XA30"
+		// NO DECLARABLE: el nombre de quien lo pidió (hoy LEFT JOIN tuser por sys_user = userid): sys_user no es una
+		// referencia (guarda la clave, no sys_pk) y no se cambia la tabla. Se entrega la clave (sys_user).
+	}
+}

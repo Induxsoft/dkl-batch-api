@@ -1,0 +1,32 @@
+#include "ddm.dkh"
+#include "element.dkh"
+// Constantes de batch como enum de DDM (dkl-ddm 1.10.0): mismos valores que _install/initial_data/job_status.csv y que los
+// comentarios de _install/ddm/batch.ddm. Solo constantes; lo incluye _ddm/batch.ddm.
+model "batch: constantes"
+{
+	// job_status, columna job.jstatus (initial_data/job_status.csv)
+	enum "cJobStatus"
+	{
+		@"Solicitado":0
+		@"EnProceso":1
+		@"Pausado":2
+		@"Terminado":3
+		@"TerminadoConErrores":4
+		@"Cancelado":99
+	}
+	// job.progress_type: cómo se expresa el avance
+	enum "cTipoProgreso"
+	{
+		@"SinProgreso":0
+		@"Porcentual":1
+		@"Iteraciones":2
+	}
+	// crontask.frequency
+	enum "cFrecuencia"
+	{
+		@"UnaVez":0
+		@"Diario":1
+		@"Semanal":2
+		@"Mensual":3
+	}
+}

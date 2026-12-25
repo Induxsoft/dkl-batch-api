@@ -1,0 +1,34 @@
+#include "ddm.dkh"
+#include "element.dkh"
+// Procesamiento por lotes (batch), nivel 2 de _ddm/ (guía DDM Mercurio §1): las entidades que instala el paquete
+// (_install/ddm/batch.ddm), los usuarios (tuser, de dbext; solo lo que se usa), las constantes y los buscadores. No se instala.
+// Rama mercurio (tarea 20261224-1922-mercurio-ddm-demas).
+model "batch"
+{
+	#include "../_install/ddm/batch.ddm"
+	#include "constantes.ddm"
+
+	// Usuarios del sistema (dbext): solo lo que muestra la bitácora de trabajos
+	entity "tuser" : "TableModel"
+	{
+		@"userid" string(120) unique required
+		@"username" string(120) required
+	}
+
+	//* ======================================== [ BUSCADORES ]
+	element "batch.sel_grupo" of "jobsgroup" readonly title "Buscador de grupos de tareas"
+	{
+		note "Grupos de tareas (carpetas de programas por lotes) para elegir en una tarea programada: nombre, sin los dados de baja. Solo consulta."
+		key "name"
+		expose "name"
+		where "ifnull(sys_deleted, 0) = 0"
+		order "name"
+		operation "list" action "XA20"
+		operation "read" action "XA20"
+	}
+
+	// NO DECLARABLE: los programas de un grupo (crontask.getPrograms, taskman: archivos .dkl de la carpeta del grupo en disco,
+	// subir, crear y borrar programa, XA30-XA33). No están en la base: pantalla sin datos propios.
+	// NO DECLARABLE: la API de trabajos (batch.endpoint.dkl, batch.run.dkl: crear un trabajo, informar avance, pausar o
+	// cancelar) se autentica con la clave del grupo (apikey), no con un privilegio del DET; se queda como servicio propio.
+}

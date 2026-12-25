@@ -1,0 +1,90 @@
+#include "ddm.dkh"
+#include "element.dkh"
+// batch, grupos de tareas y tareas programadas (grupo de operación; pantallas de hoy: jobsgroup, DET026, y crontask,
+// DET04E). Se carga solo: incluye batch.ddm; su gancho está en catalogos.dkh (la clave del grupo se guarda como MD5).
+// Hoy un alta repetida (nombre del grupo, id de la tarea) llega como el error de la base, y en crontask como «Entrada
+// duplicada, ya existe una tarea registrada con ese nombre.». El motor responde su 212 de clave repetida (falta en el motor
+// ya anotada: mensaje propio para el 212, catbas).
+model "batch: grupos y tareas programadas"
+{
+	#include "batch.ddm"
+
+	element "batch.grupo" of "jobsgroup" title "Grupo de tareas"
+	{
+		note "Grupo de tareas por lotes: nombre (único) y su clave de acceso (se guarda como MD5 en mayúsculas). Sus programas se suben al grupo desde el administrador de tareas; la API de trabajos se identifica con el grupo y su clave. Alta, cambio y baja cambian datos; la lista y la lectura solo consultan. Al cambiar, la clave solo se reemplaza si llega newPwd = true."
+		key "name"
+		expose "name, apikey"
+		//: title "Clave nueva" note "true: la clave que llega en apikey reemplaza a la guardada (se guarda su MD5); sin él la clave no cambia."
+		input "newPwd" bool
+		where "ifnull(sys_deleted, 0) = 0"
+		order "name"
+		operation "list" action "XA20"
+		operation "read" action "XA20"
+		operation "create" action "XA21"
+		{
+			require "name" message "Indique el nombre del grupo de tareas."
+			require "apikey" message "Indique la clave del grupo de tareas."
+			init do batch.grupo.ddm.clave_init
+		}
+		operation "update" action "XA22"
+		{
+			require "name" message "Indique el nombre del grupo de tareas."
+			init do batch.grupo.ddm.clave_init
+		}
+		operation "delete" action "XA23"
+		{
+			confirm "¿Eliminar el grupo de tareas?"
+		}
+		operation "save" none
+	}
+
+	element "batch.tarea_programada" of "crontask" title "Tarea programada"
+	{
+		note "Tarea programada del programador de V12 (cron): nombre (id, único), etiqueta, grupo de tareas y programa que ejecuta, parámetros (JSON), frecuencia (0 una vez, 1 diario, 2 semanal, 3 mensual), repetir cada n minutos (every), durante n minutos (for: 0 indefinidamente), inicio, último ciclo (al guardar vuelve al inicio), fin (vacío: no termina) y si está deshabilitada; con su bitácora de lanzamientos. Alta, cambio y baja cambian datos; la lista y la lectura solo consultan."
+		key "id"
+		expose "id, tag, jobsgroup, program, params, frequency, every, for, start, last_cycle, finish, disabled"
+		//: title "Grupo de tareas" note "Grupo al que pertenece el programa; se elige por su nombre (batch.sel_grupo)."
+		@"jobsgroup" as "jobsgroup" : "name"
+		{
+			key "name"
+		}
+		//: title "Bitácora" note "Lanzamientos de la tarea: cuándo, si se lanzó, la salida y si hubo error."
+		collection "bitacora" : "crontask_log" by @"task"
+		{
+			expose "start, launched, log, error"
+		}
+		//: title "Frecuencia" note "0 una vez, 1 diario, 2 semanal, 3 mensual (cFrecuencia)."
+		default "frequency" = "cFrecuencia.UnaVez"
+		default "disabled" = "0"
+		virtual "deshabilitada" int = "ifnull(disabled, 0)"
+		where "ifnull(sys_deleted, 0) = 0"
+		order "id"
+		operation "list" action "XA10"
+		operation "read" action "XA10"
+		operation "create" action "XA11"
+		{
+			require "id" message "Indique el nombre de la tarea."
+			require "jobsgroup" message "Indique el grupo de tareas."
+			require "program" message "Indique el programa."
+			require "start" message "Indique la fecha y hora de inicio."
+			set "last_cycle" = "start"
+			set "disabled" = "ifnull(disabled, 0)"
+		}
+		operation "update" action "XA12"
+		{
+			require "id" message "Indique el nombre de la tarea."
+			require "jobsgroup" message "Indique el grupo de tareas."
+			require "program" message "Indique el programa."
+			require "start" message "Indique la fecha y hora de inicio."
+			set "last_cycle" = "start"
+			set "disabled" = "ifnull(disabled, 0)"
+		}
+		operation "delete" action "XA13"
+		{
+			confirm "¿Eliminar la tarea programada?"
+		}
+		operation "save" none
+		// NO DECLARABLE: la próxima ejecución (next_time de la lista de hoy: start del último renglón de crontask_log) es el
+		// último de una colección; virtual no admite «el último» (solo count/sum…). Falta en el motor (ver motor.md).
+	}
+}
