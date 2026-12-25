@@ -40,7 +40,7 @@ model "batch: grupos y tareas programadas"
 
 	element "batch.tarea_programada" of "crontask" title "Tarea programada"
 	{
-		note "Tarea programada del programador de V12 (cron): nombre (id, único), etiqueta, grupo de tareas y programa que ejecuta, parámetros (JSON), frecuencia (0 una vez, 1 diario, 2 semanal, 3 mensual), repetir cada n minutos (every), durante n minutos (for: 0 indefinidamente), inicio, último ciclo (al guardar vuelve al inicio), fin (vacío: no termina) y si está deshabilitada; con su bitácora de lanzamientos. Alta, cambio y baja cambian datos; la lista y la lectura solo consultan."
+		note "Tarea programada del programador de V12 (cron): nombre (id, único), etiqueta, grupo de tareas y programa que ejecuta, parámetros (JSON), frecuencia (0 una vez, 1 diario, 2 semanal, 3 mensual), repetir cada n minutos (every), durante n minutos (for: 0 indefinidamente), inicio, último ciclo (al guardar vuelve al inicio), fin (vacío: no termina) y si está deshabilitada; con su bitácora de lanzamientos. Alta, cambio y baja cambian datos; la lista y la lectura solo consultan. ¿Corrió o falló? Cada ejecución, con su estado y resultado, está en batch.trabajo (estado 4: terminado con errores)."
 		key "id"
 		expose "id, tag, jobsgroup, program, params, frequency, every, for, start, last_cycle, finish, disabled"
 		//: title "Grupo de tareas" note "Grupo al que pertenece el programa; se elige por su nombre (batch.sel_grupo)."

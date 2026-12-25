@@ -8,7 +8,7 @@ model "batch: trabajos"
 {
 	#include "batch.ddm"
 
-	element "batch.trabajo" of "job" readonly title "Trabajo por lotes"
+	element "batch.trabajo" of "job" readonly title "Trabajo por lotes (una ejecución: estado, errores y resultado)"
 	{
 		note "Trabajo por lotes (una ejecución de un programa de un grupo de tareas): programa, grupo, quién lo pidió (sys_user, su clave), inicio y fin, parámetros y resultado (JSON), estado (0 solicitado, 1 en proceso, 2 pausado, 3 terminado, 4 terminado con errores, 99 cancelado), avance (porcentaje o pasos) y su bitácora de avance. Es la lista de trabajos de un programa (filtro program) y el detalle de uno con sus registros. Solo consulta."
 		expose "jp_ref, program, start, end, timeout, jstatus, progress_type, percentage, steps, steps_completed, requested_status, requested_status_tm, params, result"
