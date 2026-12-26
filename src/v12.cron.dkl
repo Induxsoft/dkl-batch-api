@@ -87,8 +87,98 @@ program "cron"
     }
 
     //Funciones
+    /**
+    * Inicio del ciclo número n de una tarea: su inicio más n días, semanas o meses.
+    */
+    cycleStart::&start,frequency,n
+    {
+        if n < 1 { return start }
+        if frequency == 1 { return addDays(start,n) }
+        if frequency == 2 { return addDays(start,7*n) }
+        if frequency == 3 { return addMonths(start,n) }
+        return start
+    }
+    /**
+    * Siguiente momento de una tarea con «Durante»: se repite cada `every` minutos desde el inicio del ciclo y hasta `for` minutos
+    * después; ahí termina y sigue el inicio del ciclo siguiente (frequency). «Una vez» solo tiene un ciclo.
+    * El ciclo se calcula con la fecha de inicio de la tarea y la última corrida, no con last_cycle, que antes se recorría en cada corrida.
+    * Devuelve { next_time, cycle } o nulo si la tarea ya terminó.
+    */
+    nextInWindow::&db,&task
+    {
+        ref start=@@(task,"&start_task")
+        frequency=@@(task,"#frequency")
+        new r
+        {
+            @"next_time*":start
+            @"cycle*":start
+        }
+        if isnull(@@(task,"&start_log")) { return r }
+
+        ref last_time=@@(task,"&start_log")
+        n=0
+        if frequency >= 1 && frequency <= 3
+        {
+            unit="DAY"
+            if frequency == 2 { unit="WEEK" }
+            if frequency == 3 { unit="MONTH" }
+            new p
+            {
+                @"start*":start
+                @"last_time*":last_time
+            }
+            n=dbr.num(db,"SELECT GREATEST(TIMESTAMPDIFF("+unit+",@start,@last_time),0)",p)
+        }
+        ref cycle=cycleStart(start,frequency,n)
+        ref next_time=addMinutes(last_time,@@(task,"#every"))
+
+        // Se cambió el inicio de la tarea a una fecha posterior
+        if compareTo(last_time,cycle) < 0 { ref next_time=cycle }
+
+        if compareTo(next_time,addMinutes(cycle,@@(task,"#for"))) > 0
+        {
+            if frequency < 1 || frequency > 3 { return @null }
+            // n + 1, o el primero posterior a la última corrida (31 de enero + 1 mes = 28 de febrero)
+            n=n + 1
+            while compareTo(cycleStart(start,frequency,n),last_time) <= 0 { n=n + 1 }
+            ref cycle=cycleStart(start,frequency,n)
+            ref next_time=cycle
+        }
+        r<"next_time*">:next_time
+        r<"cycle*">:cycle
+        return r
+    }
+    insertCronTaskLog::&db,&crontask_log
+    {
+        do dbr.execute(db,"insert into crontask_log (sys_guid,
+                        sys_dtcreated,
+                        sys_timestamp,
+                        task,
+                        start,
+                        launched) values (@sys_guid,now(),now(),@task,@next_time,@launched)",crontask_log)
+    }
+
     nextCrontTaskLog::&db,&task
     {
+        if @@(task,"#for") != @for_indefinido
+        {
+            ref window=nextInWindow(db,task)
+            if isnull(window) { return }
+            if not(isnull(@@(task,"&finish"))) { if compareTo(@@(window,"&next_time"),@@(task,"&finish")) > 0 { return } }
+
+            new window_log
+            {
+                @"sys_guid":uuid()
+                @"task":@@(task,"#sys_pk")
+                @"launched":0
+                @"next_time*":@@(window,"&next_time")
+                @"cycle*":@@(window,"&cycle")
+            }
+            do insertCronTaskLog(db,window_log)
+            do dbr.execute(db,"update crontask set last_cycle=@cycle where sys_pk=@task",window_log)
+            return
+        }
+
         ref last_cycle=@@(task,"&last_cycle_start")
         ref lc_for=addMinutes(last_cycle,@@(task,"#for"))
         
@@ -115,11 +205,6 @@ program "cron"
         }
 
         ref next_time=lt_every
-    
-        if @@(task,"#for")!=@for_indefinido && compareTo(next_time,last_cycle ) < 0
-        {
-           ref next_time=last_cycle //addMinutes(last_cycle , @@(task,"#every"))
-        }
 
         ref finish=@@(task,"&finish")
        
@@ -135,24 +220,15 @@ program "cron"
             @"count_log":@@(task,"#count_log")
         }
 
-        sql_las_cycle_start="@next_time"
-
         // Siguiente momento > expiración
         condition1 = (compareTo(next_time,finish) > 0)
         // Siguiente momento > últ. ejecución + durante (minutos)
         condition2 = (compareTo(next_time,addMinutes(last_cycle,@@(task,"#for"))) > 0)
-        // Siguiente momento < últ. ejecución && no es indefinido.
-        condition3 = (compareTo(next_time,last_cycle) < 0 && (@@(task,"#for") != @for_indefinido))
 
-        if not(isnull(finish)) && (condition1 || condition2 || condition3) { return }
+        if not(isnull(finish)) && (condition1 || condition2) { return }
 
-        do dbr.execute(db,"insert into crontask_log (sys_guid,
-                        sys_dtcreated,
-                        sys_timestamp,
-                        task,
-                        start,
-                        launched) values (@sys_guid,now(),now(),@task,"+sql_las_cycle_start+",@launched)",crontask_log)
-            do dbr.execute(db,"update crontask set last_cycle=(
+        do insertCronTaskLog(db,crontask_log)
+        do dbr.execute(db,"update crontask set last_cycle=(
                     SELECT TRIM(l.`start`)
                     FROM crontask_log l
                     WHERE l.task = @task
