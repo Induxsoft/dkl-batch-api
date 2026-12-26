@@ -270,7 +270,8 @@ program "cron"
                 {
                     @"jp_ref":@@(task,"#jobsgroup")
                     @"program":@@(task,"$program")
-                    @"owner":@@(task,"$owner")
+                    // Quien la programó: el último que la guardó
+                    @"owner":ifstr(trim(@@(task,"$sys_lastuser"))!="",@@(task,"$sys_lastuser"),@@(task,"$sys_user"))
                     @"jstatus":@status_job_solicitado
                     @"params*":params_job
                 }

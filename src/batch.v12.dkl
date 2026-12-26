@@ -14,6 +14,28 @@ module ":batch.v12"
     #include "dbr.apps.dkl"
     #include "dbr.security.dkl"
     */
+    // Si el usuario del trabajo tiene el privilegio por sus grupos (lo mismo que dbr.security.isauth, sin sesión)
+    function user_has(&db,&jb,action)
+    {
+        new p
+        {
+            @"token": @@(jb,"$token")
+            @"action": action
+        }
+        if @@(p,"$token") == "" { p<"token"> : @@(jb,"$id") }
+        return dbr.num(db,"
+        SELECT COUNT(*)
+        FROM job jb
+            INNER JOIN tuser u ON u.userid = jb.sys_user
+            INNER JOIN user_usergroup_ ug ON ug.users = u.sys_pk
+            INNER JOIN usergroup g ON g.sys_pk = ug.groups
+            INNER JOIN profile p ON p.usergroup = g.sys_pk
+            INNER JOIN sitem si ON si.sys_pk = p.item
+        WHERE jb.sys_guid = @token
+            AND (si.itemid = @action OR si.itemid IN (SELECT priv_id_alias FROM sys_priv_alias WHERE priv_id = @action))
+            AND NOT IFNULL(u.sys_deleted,0) AND NOT IFNULL(u.locked,0) AND NOT IFNULL(g.sys_deleted,0)
+        ",p) > 0
+    }
     function grant(action)
     {
         ref db = @@(@batch_context,"&database")
@@ -42,8 +64,9 @@ module ":batch.v12"
                 }
             }
         }
-        // Conceder acción
-        do dbr.apps.action.grant(action)
+        // Conceder acción. Una tarea programada corre sin que su usuario tenga la sesión abierta: se revisan sus grupos
+        if user_ids == "" && user_has(db,jb,action) { do dbr.apps.action.create_context(action) }
+        else { do dbr.apps.action.grant(action) }
         
         @batch_context<"database*"> : db
         ref @batchDB = db
