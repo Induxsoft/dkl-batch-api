@@ -79,7 +79,7 @@ module "Grupos de tareas"
         do dbr.apps.action.pre("XA22")
         do dbr.begin(db)
 
-        do dbr.execute(db,"update jobsgroup set sys_recver=0 where sys_recver is null",@null)
+        do dbr.execute(db,"update jobsgroup set sys_recver=0 where sys_recver is null and (sys_guid=@_entity_id or trim(sys_pk)=@_entity_id)",params)
         
         if (@@(data,"newPwd") == "true") {
             data<"apikey"> : toupper(md5(@@(data,"apikey")))
