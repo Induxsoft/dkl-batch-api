@@ -58,38 +58,10 @@ module "Administrador de tareas"
             }
             case "get-job-instances"
             {
-                new p
-                {
-                    @"jobgroup": @@(params,"$_entity_id")
-                    @"program": @@(params,"$_view")
-                }
-                ref jbInstances = dbr.list(db,"
-                    SELECT
-                        j.sys_pk,
-                        j.sys_guid,
-                        j.sys_recver,
-                        j.sys_user,
-                        u.username AS usuario,
-                        IFNULL(DATE_FORMAT(j.start,'%Y-%m-%d %H:%i:%s'),'') finicio,
-                        st.id AS istatus,
-                        st.const AS sttext
-                    FROM job j
-                        INNER JOIN jobsgroup jg ON j.jp_ref = jg.sys_pk
-                        INNER JOIN tuser u ON j.sys_user = u.userid
-                        INNER JOIN job_status st ON j.jstatus = st.id
-                    WHERE (jg.sys_pk=@jobgroup OR jg.sys_guid=@jobgroup OR jg.name=@jobgroup)
-                        AND j.program = @program
-                        AND (j.jstatus <= 3 OR (j.jstatus = 4 AND j.end > DATE_ADD(NOW(),INTERVAL -1 HOUR)))
-                    ORDER BY j.sys_dtcreated DESC
-                    LIMIT 10
-                ",p)
-                return jbInstances
+                return batch.job_instances(db,@@(params,"$_entity_id"),@@(params,"$_view"))
             }
             case "get-program-log"
             {
-                jobgroup = @@(params,"$_entity_id")
-                program = @@(params,"$_view")
-                
                 return batch.getStatusJobLog(db,params)
             }
             case "cancel-task"

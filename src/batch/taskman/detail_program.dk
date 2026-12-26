@@ -1,8 +1,12 @@
 #include "dkli.dkh"
 #pattern function "function '$name' ()"
 #!
-module "form.dk"
+module "Ejecución de un programa"
 {
+    /*
+        Conserva su presentación (D119): los parámetros se pintan con el .json del programa (dbr.control.GenerateHtml) y la tabla
+        de ejecuciones se refresca sola. Los envíos y el refresco, en _static/js/taskman.js.
+    */
     #include "functions.dkh"
     #include "serialize.dkh"
     #include "dbr.dkh"
@@ -22,8 +26,6 @@ module "form.dk"
     entity_id = @("$parameters/_entity_id")
     @user_id = @("$http/session/user/uid")
     
-    error = @("$error/message")
-    isNew = (entity_id == "_new")
     program = @("$parameters/_view")
     text_program=program
     isdkl=(contains(text_program,".dkl") || contains(text_program,".dk"))
@@ -62,26 +64,7 @@ module "form.dk"
     }
 
     ref dtProgram = batch.return_job(db,p)
-    ref jbInstances = dbr.list(db,"
-        SELECT
-            j.sys_pk,
-            j.sys_guid,
-            j.sys_recver,
-            j.sys_user,
-            u.username AS usuario,
-            IFNULL(DATE_FORMAT(j.start,'%Y-%m-%d %H:%i:%s'),'') finicio,
-            st.id AS istatus,
-            st.const AS sttext
-        FROM job j
-            INNER JOIN jobsgroup jg ON j.jp_ref = jg.sys_pk
-            INNER JOIN tuser u ON j.sys_user = u.userid
-            INNER JOIN job_status st ON j.jstatus = st.id
-        WHERE (jg.sys_pk=@jobgroup OR jg.sys_guid=@jobgroup OR jg.name=@jobgroup)
-            AND j.program = @program
-            AND (j.jstatus <= 3 OR (j.jstatus = 4 AND j.end > DATE_ADD(NOW(),INTERVAL -1 HOUR)))
-        ORDER BY j.sys_dtcreated DESC
-        LIMIT 10
-    ",p)
+    ref jbInstances = batch.job_instances(db,entity_id,program)
 
     jobs_instances = list.count(jbInstances)
     jobs_in_progress = 0
@@ -91,14 +74,9 @@ module "form.dk"
         if @@(list.obj(jbInstances,i),"#istatus") < 3 { jobs_in_progress = jobs_in_progress + 1 }
     }
     
-    program_token = @@(dtProgram,"$sys_guid")
-    program_status = @@(dtProgram,"#status")
     program_st_text = @@(dtProgram,"$status_text")
-    show_spinner = (jobs_in_progress > 0) //(program_status < 3)
-    show_stt_text = (jobs_in_progress > 0) //(program_status < 3)
-    show_btn_cancel = @false //(program_status < 3)
-    @enable_controls = @true //(isnull(dtProgram) || program_status >= 3)
-    
+    show_spinner = (jobs_in_progress > 0)
+
     def_ctrl_params_path = path.concat(@batch_base_path, @@(jobsgroup,"$sys_guid"))
     def_ctrl_params_path = path.concat(def_ctrl_params_path, file.justname(program) + ".json")
 
@@ -133,9 +111,8 @@ module "form.dk"
 
             h5(class="m-0"){"Programa: #<text_program>"}
 
-            div(class="d-flex align-items-center text-secondary #<ifstr(show_stt_text,'','d-none')>" id="status_text"){$"| #<program_st_text>"}
+            div(class="d-flex align-items-center text-secondary #<ifstr(show_spinner,'','d-none')>" id="status_text"){$"| #<program_st_text>"}
 
-            button(class="#<ifstr(show_btn_cancel,'','d-none')>" onclick="taskman.cancelTask()" style="cursor:pointer; border: none; outline: none; padding: 0px 8px; background-color: var(--et-header-bg, var(--ixt-header-bg, #F5F5F5)); color: var(--et-fg, var(--ixt-fg, #000)); font-size:0.8rem" id="btn-cancel"){$"Cancelar tarea"}
         }
 
         h6{"Parámetros: "}
@@ -151,17 +128,6 @@ module "form.dk"
                 do dbr.control.GenerateHtml(db,definition)
             }
         }
-        // else
-        // {
-        //     #$
-        //     textarea(
-        //         class="induxsoft-form-control"
-        //         id="_program_params"
-        //         rows="10"
-        //         placeholder="{\r\n\t\"clave\":\"valor\"\r\n}"
-        //         "#<ifstr(@enable_controls,'','disabled')>"=""
-        //     ){$""}
-        // }
         #$
 
         div(class="d-flex align-items-center gap-2 mt-3")
@@ -170,7 +136,6 @@ module "form.dk"
                 class="btn btn-sm border-secondary induxsoft-corners btn-main-action"
                 id="btn_run_program"
                 onclick="taskman.runProgram();"
-                "#<ifstr(@enable_controls,'','disabled')>"=""
             ){$"Ejecutar programa"}
             span(class="d-none" id="spn_start_text"){"Preparando ejecución..."}
         }
@@ -243,25 +208,8 @@ module "form.dk"
                 }
             }
 
-            /* div(class="col-lg-7")
-            {
-                h6{"Logs: "}
-                div(class="overflow-auto" style="height:550px; max-height:550px; margin-bottom:15px" id="errors"){$""}
-            } */
         }
 
-        // #! if program_token!=""
-        // {
-        //     #$
-        //     hr{}
-        //     div
-        //     {
-        //         h6{"Logs: "}
-        //         div(class="overflow-auto" style="height:550px; max-height:550px; margin-bottom:15px" id="errors") {
-        //             small(style="white-space: break-spaces;"){$"ID del trabajo: #<program_token>"}
-        //         }
-        //     }
-        // }
         #$
 
         script(src="#<@JS_TASKMAN>"){""}
@@ -271,13 +219,9 @@ module "form.dk"
             taskman._entity_id = "#<@("$./sys_guid")>";
             taskman._user_id = "#<@user_id>";
             taskman.program_name = "#<text_program>";
-            taskman.program_token = "#<program_token>";
-            taskman.program_status = #<program_status>;
-            taskman.jobs_instances = #<jobs_instances>;
             taskman.interval_time = #<interval_time>;
             taskman.progress_type = #<progress_type>;
             taskman.steps = #<steps>;
-            taskman.job = "#<@@(dtProgram,"sys_guid")>";
         '}
     }
 }

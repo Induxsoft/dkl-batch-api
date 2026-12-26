@@ -18,7 +18,7 @@ module "config"
 
 	// _STATIC
     @JS_CRONTASK = "/$/batch/js/crontask.js"
-    @JS_TASKMAN = "/$/batch/js/taskman.js"
+    @JS_TASKMAN = "/$/batch/js/taskman.js?v=1.1.0-m1"
     @CSS_BATCH="/$/batch/css/batch.css"
 
 	// _PACKAGE

@@ -1,7 +1,11 @@
 #include "dkli.dkh"
 #!
-module "form.dk"
+module "Programas de un grupo de tareas"
 {
+    /*
+        Conserva su presentación (D119): los programas son archivos de la carpeta del grupo (batch.list_programs); se suben, se
+        crean (taskman.modal.dk), se ejecutan (detail_program.dk) y se eliminan. Los envíos, en _static/js/taskman.js.
+    */
     #include "functions.dkh"
     #include "serialize.dkh"
     #include "uielements.dkl"
@@ -13,9 +17,7 @@ module "form.dk"
     
     ref jobsgroup = ifnull(@("&."),record.create())
 
-    entity_id = @("$parameters/_entity_id")
     error = @("$error/message")
-    isNew = (entity_id == "_new")
 
     ref programs_jg=list.create()
     ref programs=batch.list_programs(@@(jobsgroup,"$sys_guid"))
@@ -83,7 +85,7 @@ module "form.dk"
                 }
             }
         }
-        p{$"#<erorr>"}
+        p{$"#<error>"}
         input(type="file" class="d-none" name="file_program" id="file_program" accept=".dkl,.dk,.json")
 
         label("for"="file_program" class="btn btn-sm m-1 induxsoft-corners border-secondary btn-main-action" onclick=""){"Subir programa"}

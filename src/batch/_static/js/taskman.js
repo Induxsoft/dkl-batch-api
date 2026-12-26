@@ -1,16 +1,16 @@
+/*
+ * batch: administrador de tareas. Programas de un grupo (taskman/form.dk: subir, crear) y ejecución de uno
+ * (taskman/detail_program.dk: parámetros, lanzar, ejecuciones que se refrescan solas y cancelar).
+ */
 
 document.addEventListener("DOMContentLoaded",()=>{taskman.init()});
 
 var taskman=
 {
     program_name: "",
-    program_token: "",
-    program_status: 0,
-    jobs_instances: 0,
     interval_time: 0,
     progress_type: 0,
     steps: 0,
-    job: 0,
 
     init()
     {
@@ -25,69 +25,23 @@ var taskman=
         taskman.content_dkl = document.getElementById("content_dkl");
         taskman.config_params = document.getElementById("config_params");
 
-        taskman.url1 = taskman.url.replace("{id}",taskman._entity_id)+"?_act=get-program-status";
-        taskman.url2 = taskman.url.replace("{id}",taskman._entity_id)+"?_act=get-program-log&job_token="+taskman.job;
-        taskman.url3 = taskman.url.replace("{id}",taskman._entity_id)+"?_act=get-job-instances&job_token="+taskman.job;
+        taskman.url_instances = taskman.url.replace("{id}",taskman._entity_id)+"?_act=get-job-instances";
 
         if (this.program_name != "") {
             setInterval(() => {
                 this.checkJobsInProgress();
-                // this.checkProgramStatus();
             }, this.interval_time);
         }
     },
 
-    checkProgramStatus()
-    {
-        if (this.program_status >= 3) return;
-
-        const spinner = document.getElementById("spinner");
-        const st_text = document.getElementById("status_text");
-        const program_params = document.getElementById("_program_params");
-        const btn_run_program = document.getElementById("btn_run_program");
-        const btn_cancel = document.getElementById("btn-cancel");
-
-        fetch(taskman.url1).then(response => response.json())
-        .then(data => {
-            if (data && data.status == 99) btn_cancel.classList.add("d-none");
-            else if (data && data.status < 3) btn_cancel.classList.remove("d-none");
-            else
-            {
-                spinner.classList.add("d-none");
-                st_text.classList.add("d-none");
-                btn_run_program.disabled = false;
-                btn_cancel.classList.add("d-none")
-                
-                if (program_params)
-                {
-                    program_params.disabled = false;
-                    if (program_params.tagName.toLowerCase() === "form")
-                    {
-                        let controls = program_params.elements;
-                        for (let i = 0; i < controls.length; i++) {
-                            const element = controls[i];
-                            element.disabled = false;
-                        }
-                    }
-                }
-            }
-
-            this.program_status = data.status;
-            this.updateLogs();
-        });
-    },
-
     checkJobsInProgress()
     {
-        // if (this.jobs_instances <= 0) return;
-
         const spinner = document.getElementById("spinner");
         const stt_txt = document.getElementById("status_text");
         const tbody = document.querySelector("#tbl_instances tbody");
 
-        fetch(taskman.url3).then(response => response.json())
+        fetch(taskman.url_instances).then(response => response.json())
         .then(data => {
-            // this.jobs_instances = data.length;
             let show_spinner = (data.filter(obj => obj.istatus < 3).length > 0);
             
             spinner.classList.toggle("d-none",!show_spinner);
@@ -131,40 +85,6 @@ var taskman=
         });
     },
 
-    updateLogs(logs=[], get=true)
-    {
-        const div_errors = document.getElementById("errors");
-        if (!div_errors) return;
-
-        const PrintLogs = function (list,container) {
-            container.innerHTML = "";
-            list.forEach(log => {
-                const small = document.createElement("small");
-                small.style.cssText = "white-space: break-spaces;"
-                small.textContent = log.note + "\n";
-
-                div_errors.prepend(small);
-            });
-        }
-
-        if (logs.length > 0 && !get) PrintLogs(logs,div_errors);
-
-        if (get)
-        {
-            fetch(taskman.url2).then(response => response.json())
-            .then(data => {
-                let dlog = (data?.log??[]);
-
-                if (!(data?.success??true) || (data?.message??"")!=="") {
-                    let msg = { note: (data?.message ?? JSON.stringify(data)) };
-                    dlog.push(msg);
-                }
-                
-                PrintLogs([...logs,...dlog],div_errors);
-            });
-        }
-    },
-
     uploadProgram()
     {
         var data=new FormData();
@@ -189,7 +109,7 @@ var taskman=
         "PUT", false, false, "", true);
     },
 
-    cretePrograma()
+    createProgram()
     {
         if(!taskman.name_program || !taskman.content_dkl)return;
 
@@ -284,10 +204,6 @@ var taskman=
                     console.error('Se produjo un error al realizar la solicitud:', error);
                 }
                 
-                /* InduxsoftCrudlModel.InvokeService(url, frmFiles,
-                    (data) => { console.log(data); },
-                    (error) => { alert(error.message ?? JSON.stringify(error)); },
-                "PATCH", false, true, "", true); */
             }
 
             params = JSON.stringify(fd);
@@ -336,7 +252,6 @@ var taskman=
 
     cancelTask(idJob)
     {
-        // let url = taskman.url.replace("{id}",taskman._entity_id)+"?_act=cancel-task&sys_guid_job="+taskman.job;
         let url = taskman.url.replace("{id}",taskman._entity_id)+"?_act=cancel-task&sys_guid_job="+idJob;
 
         fetch(url).then(response => response.json())

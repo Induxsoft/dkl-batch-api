@@ -1,17 +1,18 @@
 #include "dkli.dkh"
 #!
-module "list"
+module "Administrador de tareas"
 {
+    /*
+        Conserva su presentación (D119) y no usa la vista común de lista: son tarjetas de los grupos que llevan a sus programas,
+        que son archivos .dkl del servidor, no renglones de la base (form.dk y detail_program.dk).
+    */
     #include "functions.dkh"
     #include "serialize.dkh"
     #include "uielements.v12.dkl"
     #include "../batch.config.dkl"
 
     do @context.begin(@crud_context)
-    ref @http_context = @('&http')
-    ref get = @@(@http_context,"&request/get")
     ref listJobsGroup = ifnull(@("&."),list.create())
-
 
     new nav_config
     {
@@ -52,8 +53,9 @@ module "list"
                             }
                         }
                     }
-                    
+                    #!
                 }
+                #$
             }
         }
     }
