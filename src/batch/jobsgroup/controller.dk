@@ -1,0 +1,44 @@
+#include "dkli.dkh"
+#!
+module "Grupos de tareas, elemento batch.grupo con las vistas comunes de webshell"
+{
+	#include "../../webshell/_lib/mercurio/catalog.dkh"
+	#include "../_ddm/catalogos.dkh"
+	@elem_models = "_ddm/catalogos.ddm"
+
+	// La lista en pantalla es la consulta de siempre (?s= busca por nombre o clave); client.js, del motor
+	jobsgroupM.list::&db, &params
+	{
+		if trim(field.dstr(params, "_view", "")) != "" { return mview.catalog_list(db, params) }
+		new r
+		{
+			@"lista*": jobsgroup_list(db, params)
+		}
+		return r
+	}
+
+	// Las direcciones llevan el sys_guid del grupo (lista) o su sys_pk (barra); el motor lee por sys_pk. La clave guardada
+	// (su MD5) no va a la pantalla: se cambia aparte (_static/js/jobsgroup.js)
+	jobsgroupM.read::&db, &params
+	{
+		id = trim(@@(params, "$_entity_id"))
+		if str(parse.num(id)) != id
+		{
+			new p
+			{
+				@"id": id
+			}
+			pk = dbr.num(db, "SELECT IFNULL(MAX(sys_pk),0) FROM jobsgroup WHERE sys_guid = @id", p)
+			if pk > 0 { params<"_entity_id">: str(pk) }
+		}
+		ref d = elem.crudl.read(db, params)
+		if elem.crudl.es_html() && not(isnull(d)) { d<"apikey">: "" }
+		return d
+	}
+
+	if mview.catalog("batch.grupo")
+	{
+		point @list to jobsgroupM.list
+		point @read to jobsgroupM.read
+	}
+}

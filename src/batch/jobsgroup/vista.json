@@ -1,0 +1,61 @@
+{
+ "$schema": "../../webshell/_lib/mercurio/vista.schema.json",
+ "element": "batch.grupo",
+ "title": "Grupos de tareas",
+ "list": {
+  "container": "container p-0",
+  "source": "lista",
+  "filters_bar": true,
+  "search_param": "s",
+  "search_placeholder": "Buscar",
+  "table_id": "tbl_jobsgroup",
+  "columns": [
+   {
+    "field": "name",
+    "caption": "Nombre"
+   },
+   {
+    "field": "_actions",
+    "caption": "Acciones",
+    "extra": true,
+    "no_print": true,
+    "template": "<div style=\"display:flex;gap:8px;justify-content:center;width:100%\" class=\"no-print\"><a href=\"/!/batch/taskman/${DataRow.sys_guid}/\" style=\"cursor:pointer; border:none; text-decoration:none; outline:none; padding:0 8px; background-color:var(--et-header-bg, var(--ixt-header-bg, #F5F5F5)); color:var(--et-fg, var(--ixt-fg, #000)); font-size:0.8rem\">Tareas</a><a href=\"./${DataRow.sys_guid}/\" style=\"cursor:pointer; border:none; text-decoration:none; outline:none; padding:0 8px; background-color:var(--et-header-bg, var(--ixt-header-bg, #F5F5F5)); color:var(--et-fg, var(--ixt-fg, #000)); font-size:0.8rem\">Editar</a><button onclick=\"InduxsoftCrudlModel.Delete('${DataRow.sys_guid}')\" style=\"cursor:pointer; border:none; text-decoration:none; outline:none; padding:0 8px; background-color:var(--et-header-bg, var(--ixt-header-bg, #F5F5F5)); color:var(--et-fg, var(--ixt-fg, #000)); font-size:0.8rem\">Eliminar</button></div>"
+   }
+  ],
+  "table": {
+   "table_footer": "Mostrando los primeros # grupos de tareas."
+  },
+  "print_title": "Grupos de tareas"
+ },
+ "form": {
+  "container": "container p-0",
+  "controls": "small",
+  "title": {
+   "new": "Agregar grupo de tarea",
+   "edit": "Editar grupo de tarea"
+  },
+  "exit": "../",
+  "buttons": [
+   "save"
+  ],
+  "sections": [
+   {
+    "fields": [
+     {
+      "field": "name",
+      "caption": "Nombre",
+      "col": "col-sm-4",
+      "main": true
+     },
+     {
+      "field": "apikey",
+      "caption": "Contraseña",
+      "col": "col-sm-4",
+      "main": true
+     }
+    ]
+   }
+  ],
+  "script": "/$/batch/js/jobsgroup.js"
+ }
+}
