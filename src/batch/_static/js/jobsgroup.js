@@ -14,11 +14,11 @@
     const NO_COINCIDEN = "Las contraseñas no coinciden.";
 
     // Control de contraseña con su rótulo, igual al que pintó la vista común
-    function campo(texto, idCampo, clase) {
-        const d = document.createElement("div"), l = document.createElement("label"), c = document.createElement("input");
+    function campo(texto, idCampo, clase, enVentana) {
+        const d = document.createElement("div"), l = document.createElement("small"), c = document.createElement("input");
         d.className = clase || "";
-        l.className = "form-label fw-bold"; l.setAttribute("for", idCampo); l.textContent = texto + ":";
-        c.type = "password"; c.id = idCampo; c.maxLength = 32; c.className = "form-control form-control-sm rounded-0"; c.autocomplete = "new-password";
+        l.className = enVentana ? "" : "fw-bold"; l.textContent = texto + ":";
+        c.type = "password"; c.id = idCampo; c.maxLength = 32; c.className = "induxsoft-form-control mb-2"; c.required = !enVentana; c.autocomplete = "new-password";
         d.append(l, c);
         return { caja: d, control: c };
     }
@@ -49,10 +49,10 @@
 
     const boton = document.createElement("button");
     boton.type = "button";
-    boton.className = "btn btn-sm btn-light induxsoft-corners border";
+    boton.className = "btn btn-sm btn-light induxsoft-corners d-block mb-2 border";
     boton.textContent = "Cambiar contraseña";
     boton.addEventListener("click", cambia);
-    caja.className = "col-sm-6 d-flex align-items-end";
+    caja.className = "col-sm-6 d-flex align-items-end mb-1";
     caja.replaceChildren(boton);
     D.extend({
         beforeSave(cuerpo) { delete cuerpo.apikey; return cuerpo; }
@@ -60,7 +60,7 @@
 
     async function cambia() {
         const contenido = document.createElement("div");
-        const nueva = campo("Nueva contraseña", "pwd1"), otra = campo("Confirmar contraseña", "pwd2");
+        const nueva = campo("Nueva contraseña", "pwd1", "", true), otra = campo("Confirmar contraseña", "pwd2", "", true);
         contenido.append(nueva.caja, otra.caja, aviso);
         aviso.textContent = "";
         vigila(nueva.control, otra.control, aviso);

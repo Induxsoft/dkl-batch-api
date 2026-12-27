@@ -4,7 +4,11 @@
  "title": "Grupos de tareas",
  "list": {
   "container": "container p-0",
-  "layout": {"work_area": "container-section pt-2", "form": "no-print my-1 d-flex py-1", "filters": "w-100"},
+  "layout": {
+   "work_area": "container-section pt-2",
+   "form": "no-print my-1 d-flex py-1",
+   "filters": "w-100"
+  },
   "source": "lista",
   "filters_bar": true,
   "search_param": "s",
@@ -29,7 +33,6 @@
  },
  "form": {
   "container": "container p-0",
-  "controls": "small",
   "title": {
    "new": "Agregar grupo de tarea",
    "edit": "Editar grupo de tarea"
@@ -43,19 +46,28 @@
     "fields": [
      {
       "field": "name",
-      "caption": "Nombre",
+      "caption": "Nombre:",
       "col": "col-sm-4",
-      "main": true
+      "main": true,
+      "input_class": "mb-2"
      },
      {
       "field": "apikey",
-      "caption": "Contraseña",
+      "caption": "Contraseña:",
       "col": "col-sm-4",
-      "main": true
+      "main": true,
+      "input_class": "mb-2",
+      "type": "password"
      }
-    ]
+    ],
+    "class": "mt-3"
    }
   ],
-  "script": "/$/batch/js/jobsgroup.js"
+  "script": "/$/batch/js/jobsgroup.js",
+  "look": {
+   "bar": "icons",
+   "tag": "small",
+   "form": ""
+  }
  }
 }
