@@ -4,11 +4,7 @@
  "title": "Grupos de tareas",
  "list": {
   "container": "container p-0",
-  "layout": {
-   "work_area": "container-section pt-2",
-   "form": "no-print my-1 d-flex py-1",
-   "filters": "w-100"
-  },
+  "layout": {"work_area": "container-section pt-3", "form": "no-print mt-2 mb-1 d-flex py-1", "filters": "w-100"},
   "source": "lista",
   "filters_bar": true,
   "search_param": "s",
