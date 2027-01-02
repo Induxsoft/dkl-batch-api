@@ -206,6 +206,7 @@ module "batch"
     {
         program=path.concat(@batch_base_path, @@(context,"job/group_id"))
         program=path.concat(program, @@(context,"job/program"))
+        if contains("/"+replace(program,"\\","/")+"/","/../") { do rise_error(400,"Ruta de archivo no válida.") }
         
         if not(file.exists(program))
         {
@@ -467,7 +468,8 @@ module "batch"
     {
         if file.extension(progname) == "" { progname = progname + ".dkl" }
 
-        ruta_programas = path.concat(@batch_base_path,groupidOrname) 
+        if contains(groupidOrname,"..") || contains("/"+replace(progname,"\\","/")+"/","/../") { do rise_error(400,"Ruta de archivo no válida.") }
+        ruta_programas = path.concat(@batch_base_path,groupidOrname)
         ruta_nuevo_archivo = path.concat(ruta_programas, progname)
         
         do dir.ensure(ruta_programas)
@@ -479,7 +481,8 @@ module "batch"
     {
         if file.extension(progname) == "" { progname = progname + ".dkl" }
 
-        ruta_programas = path.concat(@batch_base_path,groupidOrname) 
+        if contains(groupidOrname,"..") || contains("/"+replace(progname,"\\","/")+"/","/../") { do rise_error(400,"Ruta de archivo no válida.") }
+        ruta_programas = path.concat(@batch_base_path,groupidOrname)
         ruta_archivo = path.concat(ruta_programas, progname)
         
         do dir.ensure(ruta_programas)
@@ -491,7 +494,8 @@ module "batch"
     {
         if file.extension(progname) == "" { progname = progname + ".dkl" }
 
-        ruta_programas = path.concat(@batch_base_path,groupidOrname) 
+        if contains(groupidOrname,"..") || contains("/"+replace(progname,"\\","/")+"/","/../") { do rise_error(400,"Ruta de archivo no válida.") }
+        ruta_programas = path.concat(@batch_base_path,groupidOrname)
         ruta_archivo = path.concat(ruta_programas, progname)
         
         do dir.ensure(ruta_programas)
@@ -503,7 +507,8 @@ module "batch"
     {
         if file.extension(progname) == "" { progname = progname + ".json" }
 
-        ruta_programas = path.concat(@batch_base_path,groupidOrname) 
+        if contains(groupidOrname,"..") || contains("/"+replace(progname,"\\","/")+"/","/../") { do rise_error(400,"Ruta de archivo no válida.") }
+        ruta_programas = path.concat(@batch_base_path,groupidOrname)
         ruta_archivo = path.concat(ruta_programas, progname)
         
         do dir.ensure(ruta_programas)
